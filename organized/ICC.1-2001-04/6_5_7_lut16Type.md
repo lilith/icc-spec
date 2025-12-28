@@ -1,0 +1,280 @@
+# 6.5.7 lut16Type
+
+File Format for Color Profiles
+© 2001 ICC
+– 44 –
+Spec ICC.1:2001-04
+Media type values for the ‘MSFT’ (Microsoft) platform are defined as follows:
+Halftone values for the ‘MSFT’ (Microsoft) platform are defined as follows:
+6.5.7  lut16Type
+This structure converts an input color into an output color using tables with 16-bit precision. This type con-
+tains four processing elements: a 3 by 3 matrix (only used when the input color space is XYZ), a set of one
+dimensional input lookup tables, a multidimensional lookup table, and a set of one dimensional output
+tables. Data is processed using these elements via the following sequence: 
+Table 45 — Device settings media type encoding
+Media Type
+Encoded 
+Value
+DMMEDIA_STANDARD (Standard paper)
+
+DMMEDIA_TRANSPARENCY (Transpar-
+ency)
+
+DMMEDIA_GLOSSY (Glossy paper)
+
+DMMEDIA_USER (Device-specific media are 
+>= 256)
+
+Table 46 — Device settings halftone encoding
+Halftone
+Encoded 
+Value
+DMDITHER_NONE (No dithering)
+
+DMDITHER_COARSE (Dither with a coarse 
+brush)
+
+DMDITHER_FINE (Dither with a fine brush)
+
+DMDITHER_LINEART (LineArt dithering)
+
+DMDITHER_ERRORDIFFUSION (LineArt 
+dithering)
+
+DMDITHER_RESERVED6 (LineArt dithering)
+
+DMDITHER_RESERVED7 (LineArt dithering)
+
+DMDITHER_RESERVED8 (LineArt dithering)
+
+DMDITHER_RESERVED9 (LineArt dithering)
+
+DMDITHER_GRAYSCALE (Device does 
+grayscaling)
+
+DMDITHER_USER (Device-specific half-
+tones are >= 256)
+
+File Format for Color Profiles
+© 2001 ICC
+– 45 –
+Spec ICC.1:2001-04
+(matrix) ⇒ (1d input tables) ⇒ (multidimensional lookup table) ⇒ (1d output tables).
+The input, output, and grid tables contained in a lut16Type each embodies a one- or multi-dimensional
+function which maps an input value in the "domain" of the function to an output value in the "range" of the
+function.
+The domain of each of these tables is defined to consist of all real numbers between 0.0 and 65535.0,
+inclusive. The first entry is located at 0.0, the last entry at 65535.0, and intermediate entries are uniformly
+spaced using an increment of 65535.0/(M-1). For the input and output tables, M is the number of entries in
+the table. For the CLUT, M is the number of grid points along each dimension. Note that since the incre-
+ment of 65535.0/(M-1) is not necessarily an integer, the domain is specified to be over the real numbers
+rather than restricting it to the integers only.
+The range of a function used to generate the contents of a table is likewise defined to be all real numbers
+between 0.0 and 65535.0, inclusive. Because the contents of a table are encoded using 16 bits of preci-
+sion, it is necessary to round each real value to the nearest 16-bit integer.
+Table 47 — lut16Type encoding
+Byte Offset
+Content
+Encoded as...
+0..3
+‘mft2’ (6D667432h) [multi-function table 
+with 2-byte precision] type signature
+4..7
+reserved, must be set to 0
+
+Number of Input Channels
+uInt8Number
+
+Number of Output Channels
+uInt8Number
+
+Number of CLUT grid points (identical for 
+each side)
+uInt8Number
+
+Reserved for padding (required to be 00h)
+12..15
+Encoded e00 parameter 
+s15Fixed16Number
+16..19
+Encoded e01 parameter
+s15Fixed16Number
+20..23
+Encoded e02 parameter
+s15Fixed16Number
+24..27
+Encoded e10 parameter
+s15Fixed16Number
+28..31
+Encoded e11 parameter
+s15Fixed16Number
+32..35
+Encoded e12 parameter
+s15Fixed16Number
+36..39
+Encoded e20 parameter
+s15Fixed16Number
+40..43
+Encoded e21 parameter
+s15Fixed16Number
+44..47
+Encoded e22 parameter
+s15Fixed16Number
+48..49
+Number of input table entries 
+uInt16Number
+50..51
+Number of output table entries
+uInt16Number
+52..n
+Input tables
+uInt16Number[]
+n+1..m
+CLUT values 
+uInt16Number[]
+m+1..o
+Output tables
+uInt16Number[]
+
+File Format for Color Profiles
+© 2001 ICC
+– 46 –
+Spec ICC.1:2001-04
+This means that both the domain and range of the functions represented by the elements of the lut16Type
+as a whole are all real numbers between 0.0 and 65535.0, inclusive. In many situations it is necessary to
+convert between these 16-bit values and some other bit precision.
+See Annex A for additional guidance on this topic.
+The color space used on the PCS side of a lut16Type tag (which may be either the input or output space,
+or both in the case of an abstract profile) is identified by the Profile Connection Space field in the profile
+header (see 6.1.6). This field does not distinguish between 8-bit and 16-bit PCS encodings. For the
+lut16Type tag, the 'Lab' signature is defined to specify the 16-bit CIELAB encoding and the 'XYZ ' signature
+is defined to specify the 16-bit XYZ encoding.  Note that this definition only applies to the encoding used as
+the Profile Connection Space side of the tag.  It does NOT apply when these signatures are used on the
+"Color Space of Data" field in the profile header (see 6.1.5), except in the case of an abstract profile.
+The matrix is organized as a 3 by 3 array. The dimension corresponding to the matrix rows varies least
+rapidly and the dimension corresponding to the matrix columns varies most rapidly and is shown in matrix
+form below.
+ 
+ When using the matrix of an output profile, and the input data is XYZ, we have
+(17)
+Each input X, Y or Z is an unsigned 1.15 number and each matrix entry is a signed 15.16 number. There-
+fore, each multiplication in the matrix multiply is 1.15 * s15.16 = s16.31 and the final sum is also s16.31 (48
+bits). From this sum we take bits 31..16 as the unsigned integer result for X', Y', or Z'. These are then used
+as the inputs to the input tables of the multidimensional LUT. This normalization is used since the number
+of fractional bits in the input data must be maintained by the matrix operation. 
+The matrix is mandated to be an identity matrix unless the input is in the XYZ color space.
+The input tables are arrays of 16-bit unsigned values. Each input table consists of a minimum of two and a
+maximum of 4096 two-byte integers. Each input table entry is appropriately normalized to the range
+0-65535. The inputTable is of size (InputChannels * inputTableEntries * 2) bytes. When stored in this tag,
+the one-dimensional lookup tables are assumed to be packed one after another in the order described
+below.
+The CLUT is organized as an n-dimensional array with a given number of grid points in each dimension,
+where n is the number of input channels (input tables) in the transform. The dimension corresponding to
+the first input channel varies least rapidly and the dimension corresponding to the last input channel varies
+most rapidly. Each grid point value contains m two-byte integers, where m is the number of output chan-
+nels. The first sequential two-byte integer of the entry contains the function value for the first output func-
+tion, the second sequential two-byte integer of the entry contains the function value for the second output
+function, and so on until all the output functions have been supplied. Each two-byte integer in the CLUT is
+appropriately normalized to the range of 0 - 65535. The equation for computing the byte size of the CLUT
+is:
+e00 e01 e02
+e10 e11 e12
+e20 e21 e22
+X'
+Y'
+Z'
+e00 e01 e02
+e10 e11 e12
+e20 e21 e22
+X
+Y
+Z
+=
+
+File Format for Color Profiles
+© 2001 ICC
+– 47 –
+Spec ICC.1:2001-04
+(18)
+The output tables are arrays of 16-bit unsigned values.  Each output table consists of a minimum of two
+and a maximum of 4096 two-byte integers. Each output table entry is appropriately normalized to the
+range 0 - 65535. The outputTable is of size (OutputChannels * outputTableEntries * 2) bytes.   When
+stored in this tag, the one-dimensional lookup tables are assumed to be packed one after another in the
+order described in the following paragraph.
+When using this type, it is necessary to assign each color space component to an input and output chan-
+nel. The following table shows these assignments. The channels are numbered according to the order in
+which their table occurs. Note that additional color spaces can be added simply by defining the signature,
+channel assignments, and creating the tables.
+6.5.8  lut8Type
+This structure converts an input color into an output color using tables of 8-bit precision.  This type contains
+four processing elements: a 3 by 3 matrix (only used when the input color space is XYZ), a set of one
+dimensional input lookup tables, a multidimensional lookup table, and a set of one dimensional output
+tables. Data is processed using these elements via the following sequence: 
+Table 48 — lut16Type channel encodings
+Color Space
+Channel 1
+Channel 2
+Channel 3
+Channel 4
+‘XYZ ’
+X
+Y
+Z
+‘Lab ’
+L
+a
+b
+‘Luv ’
+L
+u
+v
+‘YCbr’
+Y
+Cb
+Cr
+‘Yxy ’
+Y
+x
+y
+‘RGB ’
+R
+G
+B
+‘GRAY’
+K
+‘HSV ’
+H
+S
+V
+‘HLS ’
+H
+L
+S
+‘CMYK’
+C
+M
+Y
+K
+‘CMY ’
+C
+M
+Y
+‘2CLR’
+Ch. 1
+Ch. 2
+‘3CLR’
+Ch. 1
+Ch. 2
+Ch. 3
+‘4CLR’
+Ch. 1
+Ch. 2
+Ch. 3
+Ch. 4
+CLUTSize
+GridPointsInputChannels
+OutputChannels
+
+•
+•
+=
